@@ -440,7 +440,7 @@ if (avatarCircle && avatarMenu) {
   }
 }
 
-// --- 🔊 10. VOICE MESSAGE (Tin nhắn thoại) ---
+// ---  10. VOICE MESSAGE (Tin nhắn thoại) ---
 let mediaRecorder = null;
 let voiceChunks = [];
 const btnRecordVoice = document.getElementById('btnRecordVoice');
@@ -589,15 +589,20 @@ function createPeerConnection() {
   };
 
   pc.ontrack = (event) => {
-    const [stream] = event.streams;
-    if (!stream) return;
+  const [stream] = event.streams;
+  if (!stream) return;
 
-    if (currentCallIsVideo && remoteVideoEl) {
-      remoteVideoEl.srcObject = stream;
-    } else if (!currentCallIsVideo && remoteAudioEl) {
-      remoteAudioEl.srcObject = stream;
-    }
-  };
+  if (currentCallIsVideo && remoteVideoEl) {
+    remoteVideoEl.srcObject = stream;
+    // NEW (tuỳ chọn)
+    remoteVideoEl.play().catch(() => {});
+  } else if (!currentCallIsVideo && remoteAudioEl) {
+    remoteAudioEl.srcObject = stream;
+    // NEW (tuỳ chọn)
+    remoteAudioEl.play().catch(() => {});
+  }
+};
+
 }
 
 function resetCallState(closeOverlay = true) {
@@ -632,6 +637,15 @@ async function startCall(isVideo) {
   if (currentCallStatus !== 'idle') {
     alert('Bạn đang trong một cuộc gọi khác.');
     return;
+  }
+  if (typeof mediaRecorder !== 'undefined' &&
+      mediaRecorder &&
+      mediaRecorder.state === 'recording') {
+    try {
+      mediaRecorder.stop();
+    } catch (e) {
+      console.warn('Không dừng được mediaRecorder:', e);
+    }
   }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     alert('Trình duyệt không hỗ trợ WebRTC / getUserMedia.');
@@ -681,10 +695,20 @@ async function startCall(isVideo) {
 }
 
 async function acceptIncomingCall() {
-  if (currentCallStatus !== 'ringing' || !incomingOffer || !currentCallPeer) return;
+  if (currentCallStatus !== 'ringing' || !incomingOffer || !currentCallPeer)  
+  if (typeof mediaRecorder !== 'undefined' &&
+      mediaRecorder &&
+      mediaRecorder.state === 'recording') {
+  try {
+      mediaRecorder.stop();
+ }catch (e) {
+      console.warn('Không dừng được mediaRecorder:', e);
+    }
+  }
 
-  clearCallTimeout();
-
+  try {
+    currentCallStatus = 'in-call';
+    clearCallTimeout();
   try {
     const constraints = { audio: true, video: !!currentCallIsVideo };
     localStream = await navigator.mediaDevices.getUserMedia(constraints);
